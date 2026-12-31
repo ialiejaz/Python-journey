@@ -1,18 +1,25 @@
 # Build and print the reports
 
+def _is_valid_customer(name):
+    return name is not None and not (isinstance(name, str) and not name.strip())
+
+
 def generate_customer_report(processed_orders):
     spent = {}
     for r in processed_orders:
         if r["status"] == "paid":
-            name = r["customer"]
-            spent[name] = spent.get(name, 0) + r["total"]
+            name = r.get("customer")
+            if _is_valid_customer(name):
+                spent[name] = round(spent.get(name, 0) + r["total"], 2)
     return spent
 
 
 def find_top_customer(spent):
     if not spent:
         return "None"
-    return max(spent, key=lambda name: spent[name])
+    highest = max(spent.values())
+    winners = [name for name, total in spent.items() if total == highest]
+    return ", ".join(str(name) for name in winners)
 
 
 def rank_customers(spent):
@@ -20,10 +27,14 @@ def rank_customers(spent):
 
 
 def find_unique_customers(processed_orders):
-    return {r["customer"] for r in processed_orders}
+    return {
+        r.get("customer")
+        for r in processed_orders
+        if r.get("status") != "rejected" and _is_valid_customer(r.get("customer"))
+    }
 
 
-def generate_product_report(processed_orders, products):
+def generate_product_report(processed_orders, products=None):
     sold = {}
     for r in processed_orders:
         if r["status"] == "paid":
@@ -37,7 +48,11 @@ def find_top_products(sold, products):
     if not sold:
         return []
     highest = max(sold.values())
-    return [products[pid]["name"] for pid in sold if sold[pid] == highest]
+    return [
+        products[pid]["name"] if pid in products else f"Unknown ({pid})"
+        for pid in sold
+        if sold[pid] == highest
+    ]
 
 
 # LEGB: is_low() does not create "limit" itself. Python looks in is_low's
@@ -59,7 +74,7 @@ def filter_by_status(processed_orders, *statuses):
     return [r for r in processed_orders if r["status"] in statuses]
 
 
-def generate_sales_report(processed_orders, products):
+def generate_sales_report(processed_orders, products=None):
     paid = filter_by_status(processed_orders, "paid")
     pending = filter_by_status(processed_orders, "pending")
     rejected = filter_by_status(processed_orders, "rejected")
@@ -69,9 +84,9 @@ def generate_sales_report(processed_orders, products):
         "paid_orders": len(paid),
         "pending_orders": len(pending),
         "rejected_orders": len(rejected),
-        "revenue": sum(r["total"] for r in paid),
-        "discount": sum(r["discount"] for r in paid),
-        "shipping": sum(r["shipping"] for r in paid),
+        "revenue": round(sum(r["total"] for r in paid), 2),
+        "discount": round(sum(r["discount"] for r in paid), 2),
+        "shipping": round(sum(r["shipping"] for r in paid), 2),
     }
     return report
 

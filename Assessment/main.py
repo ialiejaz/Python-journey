@@ -1,10 +1,5 @@
-# Run this file to start the program.
-#
-# Assumptions:
-# - Low stock means fewer than 10 units.
-# - Top-selling product means most units sold (paid orders only).
-# - Revenue is after discount and includes shipping.
-# - Top customer is the one with the highest paid total.
+
+import copy
 
 from data import products, orders
 from order_processing import validate_order, process_order
@@ -20,10 +15,11 @@ def run_report(processed, products):
     print_report(report, top_customer, top_products, find_low_stock(products))
 
 if __name__ == "__main__":
-    
-    processed = [process_order(o, products) for o in orders]   
-    run_report(processed, products)                            
-    run_report(processed, products)                            
+    working_products = copy.deepcopy(products)
+
+    processed = [process_order(o, working_products) for o in orders]
+    run_report(processed, working_products)
+    run_report(processed, working_products)
 
     print("Unique customers:", find_unique_customers(processed))
     print("Customer ranking:", rank_customers(generate_customer_report(processed)))
@@ -31,11 +27,11 @@ if __name__ == "__main__":
     demo = {"order_id": "T1", "customer": "Test",
             "items": [{"product_id": "P003", "quantity": 4}],
             "payment_status": "pending"}
-    print("Without discount:", process_order(demo, products, apply_discount=False)["total"])
-    print("Without shipping:", process_order(demo, products, include_shipping=False)["total"])
+    print("Without discount:", process_order(demo, working_products, apply_discount=False, reserve_pending=False)["total"])
+    print("Without shipping:", process_order(demo, working_products, include_shipping=False, reserve_pending=False)["total"])
 
     print("\n--- Empty orders ---")
-    run_report([], products)
+    run_report([], working_products)
 
     print("\n--- Empty products ---")
     run_report([process_order(o, {}) for o in orders], {})
@@ -48,15 +44,8 @@ if __name__ == "__main__":
         [{"product_id": "P001", "quantity": -2}],
         [{"product_id": "P001", "quantity": 100}],
     ]:
-        print(validate_order({"items": items, "payment_status": "paid"}, products))
+        print(validate_order({"items": items, "payment_status": "paid"}, working_products))
 
-    print(validate_order({"items": [], "payment_status": "abc"}, products))
+    print(validate_order({"items": [], "payment_status": "abc"}, working_products))
     print(validate_order({"items": [{"product_id": "P001", "quantity": 1}],
-                        "payment_status": "abc"}, products))
-
-    print("\n--- No low stock ---")
-    print(find_low_stock(products, limit=1))
-    print("\n--- Missing keys ---")
-    print(validate_order({"payment_status": "paid"}, products))
-    print(validate_order({"items": [{"product_id": "P001"}], "payment_status": "paid"}, products))
-    print(process_order({}, products)["status"])
+                        "payment_status": "abc"}, working_products))

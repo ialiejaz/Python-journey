@@ -6,19 +6,19 @@ from calculations import calculate_order_subtotal, calculate_discount, calculate
 def validate_order(order,products):
     requested = {}
 
-    if not order["items"]:
+    if not order.get("items"):
         return False, "Order has no items!"
 
-    if order["payment_status"] not in ["paid","pending"]:
+    if order.get("payment_status") not in ["paid", "pending"]:
         return False, "Payment Error!"
 
     for item in order["items"]:
-        product_id = item["product_id"]
-        quantity = item["quantity"]
+        product_id = item.get("product_id")
+        quantity = item.get("quantity")
 
         if product_id not in products:
             return False, f"Unknown product: {product_id}"
-        if quantity <= 0:
+        if quantity is None or quantity <= 0:
             return False, "Minimum Quantity is 1."
 
         requested[product_id] = requested.get(product_id, 0) + quantity
@@ -28,7 +28,8 @@ def validate_order(order,products):
 
 
 def process_order(order, products, **options):
-    result = {  "order_id": order["order_id"], "customer": order["customer"], "items": order["items"]}
+    result = {"order_id": order.get("order_id"), "customer": order.get("customer"),
+              "items": order.get("items", [])}
 
     is_valid, reason = validate_order(order,products)
 
